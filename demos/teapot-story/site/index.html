@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Teapot Story · Rushikesh Vidye</title>
+<meta name="description" content="Teapot Story, a film for the 2026 Teapot Rendering Competition.">
+<style>
+  /* The film alone, filling the window. The page about it is /demos/teapot-story/. */
+  html, body { margin: 0; height: 100%; background: #000; }
+  body { display: flex; align-items: center; justify-content: center; }
+  video { display: block; width: 100%; height: auto; max-height: 100vh; aspect-ratio: 16 / 9; background: #000; }
+  p { position: fixed; left: 0; right: 0; bottom: 12px; margin: 0; text-align: center; color: #a5a5a5; font: 15px/1.4 system-ui, sans-serif; }
+</style>
+</head>
+<body>
+<video id="film-video" controls playsinline preload="metadata" poster="film/poster.jpg" width="1920" height="1080" aria-label="Teapot Story, a film of 3 minutes 1 second"></video>
+<p id="film-note" hidden>The film could not be started in this browser.</p>
+
+<script src="vendor/hls.min.js"></script>
+<script>
+(function () {
+  // The film is the 1080p file cut into pieces (film/film.m3u8, no re-encoding). hls.js joins them where the browser
+  // cannot do it itself; Safari can.
+  var v = document.getElementById('film-video'), src = 'film/film.m3u8';
+  function start() {
+    if (window.Hls && Hls.isSupported()) {
+      var h = new Hls({ maxBufferLength: 120, maxMaxBufferLength: 240, maxBufferSize: 120 * 1000 * 1000 });
+      h.on(Hls.Events.ERROR, function (e, d) {
+        if (!d.fatal) return;
+        if (d.type === Hls.ErrorTypes.NETWORK_ERROR) h.startLoad();
+        else if (d.type === Hls.ErrorTypes.MEDIA_ERROR) h.recoverMediaError();
+        else document.getElementById('film-note').hidden = false;
+      });
+      h.loadSource(src);
+      h.attachMedia(v);
+    } else if (v.canPlayType('application/vnd.apple.mpegurl')) {
+      v.src = src;
+    } else {
+      document.getElementById('film-note').hidden = false;
+    }
+  }
+  if (window.Hls) start();
+  else {                                   // the copy beside the page did not load: take the library from its CDN
+    var s = document.createElement('script');
+    s.src = 'https://cdn.jsdelivr.net/npm/hls.js@1.5/dist/hls.min.js';
+    s.onload = start;
+    s.onerror = start;
+    document.head.appendChild(s);
+  }
+})();
+</script>
+</body>
+</html>

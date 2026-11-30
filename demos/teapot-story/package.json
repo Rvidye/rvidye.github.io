@@ -1,0 +1,10 @@
+{
+  "name": "teapot-story",
+  "description": "The player for Teapot Story, my 2026 Teapot Rendering Competition film: plain HTML, copied to dist/ as it is.",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "node build.mjs"
+  }
+}
