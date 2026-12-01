@@ -1,7 +1,8 @@
 ---
 /*
  * Presentation page for the 2026 Teapot Rendering Competition. The 4K still
- * follows the film, and pressing 2 jumps past the notes to Maya Sabha.
+ * follows the film, and pressing 2 jumps past the notes to Maya Sabha (its
+ * film, then its last frame in 4K and that frame's two render passes).
  *
  * It works like the course's own entry pages
  * (graphics.cs.utah.edu/courses/cs6620/fall2025/slideshow.js), which the
@@ -59,7 +60,7 @@ const sections: Section[] = [
       [{
         src: wireframe,
         alt: 'The complete glowing wireframe of the Newell teapot, including the lid, handle and spout.',
-        text: '<strong>Vector CRT.</strong> I sampled five curves in each direction on each of Newell’s Bézier patches and rendered them as thin emissive tubes. When writing the frame, FoxRT adds two blurs (4.5 and 16.5 pixels at 1080p) for the phosphor glow, lifts the black level slightly, and darkens the corners. Horizontal scanlines come in with the raster display as the surface fills.',
+        text: '<strong>Vector CRT.</strong> I sampled five curves in each direction on each of Newell’s Bézier patches and rendered them as thin emissive tubes. <strong>Raster CRT.</strong> As the surface fills, FoxRT’s film switches to a raster display: scanlines every 4.5 pixels at 1080p, dimmed to 68%; an RGB aperture grille, where each column dims the other two colors by 10%; and darker corners.',
       }],
       [
         { src: shadeFlat, alt: 'A faceted teapot with flat shading.', text: 'Flat' },
@@ -104,7 +105,7 @@ const sections: Section[] = [
         kind: 'slider',
         left: { src: chromeG1, label: 'G1', alt: 'Full chrome G1 teapot, with reflected light bars that kink at the patch join.' },
         right: { src: chromeG2, label: 'G2', alt: 'Full chrome G2 teapot under the same lights, with reflected bars bending smoothly over the join.' },
-        text: 'Same camera and lights. Watch the reflected bars where the patches meet at the shoulder. <a href="https://graphics.cs.utah.edu/research/projects/continuity-enhancement/">Cem Yuksel’s method</a>',
+        text: 'Teapot with G1 and G2 continuity, with just reflections. <a href="https://graphics.cs.utah.edu/research/projects/continuity-enhancement/">Cem Yuksel’s method</a>',
       }],
     ],
   },
@@ -119,7 +120,7 @@ const sections: Section[] = [
       ],
       [
         { src: crtClose, alt: 'A frame from the film displayed on an old CRT in the scene.', text: '<strong>The ending uses a texture mask.</strong> I bake the scanlines into the image and use it as the light-emitting texture on the modeled CRT screen. The opening’s raster CRT effect runs separately in FoxRT’s film output.' },
-        { src: crtZoom, alt: 'Magnified CRT pixels showing horizontal brightness bands across a teapot.', text: 'At each texture row center <var>v</var> (0–1), I multiply linear RGB by <code>(1 − 0.60a cos²(πNv)) / (1 − 0.30a)</code>. <var>a</var> is the effect strength (0–1), and <var>N</var> is 72 for the center screen and 48 for the others. The denominator normalizes the average brightness.' },
+        { src: crtZoom, alt: 'Magnified CRT pixels showing horizontal brightness bands across a teapot.', text: 'I darken every row of the screen’s texture with a cosine-squared band: 72 lines on the center screen, 48 on the others. The average brightness stays the same.' },
       ],
     ],
   },
@@ -177,7 +178,7 @@ const gridSizes = '(min-width: 70rem) 22rem, 50vw';
       <figcaption>My attempt at summarizing the history of the teapot.</figcaption>
     </figure>
 
-    <h3 class="sec">The hall in 4K</h3>
+    <h3 class="sec">Final Frame</h3>
     <figure class="item wide" data-item>
       <div class="media">
         {/* JPEG 95 without chroma subsampling, not the site's WebP: the dark hall bands otherwise. */}
@@ -255,23 +256,45 @@ const gridSizes = '(min-width: 70rem) 22rem, 50vw';
     <h2 class="piece piece-next" id="maya-sabha"><span class="num">2</span>Maya Sabha</h2>
     <figure class="item wide" data-item data-entry="maya-sabha">
       <div class="media">
-        <img src="/trc-2026/maya-sabha.png" width="1920" height="1080" loading="lazy" decoding="async"
-          alt="A cut-glass Utah teapot on a stone slab in a flooded temple, framed by amber diyas receding into the mist." />
+        {/* The film (under 100 MB, so one plain file). It starts when the show reaches it: key 2. */}
+        <video src="/trc-2026/maya-sabha.mp4" poster="/trc-2026/maya-sabha-poster.jpg" data-autoplay
+          width="1920" height="1080" controls playsinline preload="metadata" aria-label="Maya Sabha, film, 49 seconds"></video>
         <button type="button" class="fs" data-fs aria-label="Open Maya Sabha full screen">⛶</button>
       </div>
-      <figcaption><strong>Technical Artist:</strong> M-J Nelson · <a href="/trc-2026/maya-sabha.png">Full size</a></figcaption>
+      <figcaption><strong>Technical Artist:</strong> M-J Nelson<br /><a href="https://www.artstation.com/mjnelson3d">ArtStation</a> · <a href="https://www.linkedin.com/in/m-j-nelson-75a6283a1">LinkedIn</a></figcaption>
     </figure>
+
+    {/* The film's last frame at 4K, then its two render passes on a slider. JPEG 95 without chroma
+        subsampling in public/trc-2026/, like the hall above. Both passes carry the same grade as
+        the final picture, the photon pass at the weight it has there (0.6), so they add up to it. */}
+    <figure class="item wide" data-item>
+      <div class="media">
+        <img src="/trc-2026/maya-sabha-1920.jpg" srcset="/trc-2026/maya-sabha-1920.jpg 1920w, /trc-2026/maya-sabha-3840.jpg 3840w" sizes={wideSizes} width="3840" height="2160" loading="lazy" decoding="async" alt="The film’s final frame, 3840 × 2160: a cut-glass Utah teapot on a stone slab in a flooded temple hall lit by amber diyas, with moonlight falling on it from above." />
+      </div>
+      <figcaption>The film’s final frame, re-rendered at 3840 × 2160. <a href="/trc-2026/maya-sabha-3840.jpg">Full size</a></figcaption>
+    </figure>
+    <figure class="item wide compare" data-item>
+      <div class="media cmp" style="--pos: 50%">
+        <img class="cmp-after" src="/trc-2026/maya-sabha-photon-1920.jpg" srcset="/trc-2026/maya-sabha-photon-1920.jpg 1920w, /trc-2026/maya-sabha-photon-3840.jpg 3840w" sizes={wideSizes} width="3840" height="2160" loading="lazy" decoding="async" alt="The photon-mapped pass of the same frame: on black, the cut-glass teapot lit from within and the light it throws across the top of the slab." />
+        <img class="cmp-before" src="/trc-2026/maya-sabha-pt-1920.jpg" srcset="/trc-2026/maya-sabha-pt-1920.jpg 1920w, /trc-2026/maya-sabha-pt-3840.jpg 3840w" sizes={wideSizes} width="3840" height="2160" loading="lazy" decoding="async" alt="The path-traced pass of the same frame: the hall, the diyas, the water and the teapot, with a plain dark shadow under the teapot." />
+        <span class="cmp-line" aria-hidden="true"></span>
+        <span class="cmp-label left" aria-hidden="true">Path tracing</span>
+        <span class="cmp-label right" aria-hidden="true">Photon mapping</span>
+        <input type="range" min="0" max="100" step="0.5" value="50" aria-label="Compare: left path tracing, right photon mapping" />
+        <button type="button" class="fs" data-fs aria-label="Full screen">⛶</button>
+      </div>
+      <figcaption>I render path tracing and photon mapping as separate passes, then composite them with the photon pass at 0.6.</figcaption>
+    </figure>
+
     <p class="lede">
-      I first built Maya Sabha for HPG 2026 as a procedural ShaderToy hall inspired by the hall of illusions
-      in the <em>Mahabharata</em>. For TRC, M-J built the flooded temple scene from scratch in Houdini.
-      We brought it into FoxRT to render moonlight through a cut-glass Utah teapot.
+      This was my submission for HPG 2026 this summer. I wanted to revisit the idea and improve on it,
+      to create an environment more suited to the epic.
     </p>
     <figure class="item wide hpg-collage" data-item>
       <div class="media">
         <Image src={mayaHpg} alt="Four views from the original HPG ShaderToy demo: the main hall, colorful portals, the crystal rotunda, and the pool chamber."
           widths={widths(mayaHpg)} sizes="(min-width: 42rem) 40rem, 100vw" quality={92} />
       </div>
-      <figcaption>Original HPG ShaderToy demo · The hall, portals, crystal rotunda, and pool chamber</figcaption>
     </figure>
 
     <div class="nav" aria-label="Full screen controls">
