@@ -256,8 +256,9 @@ const gridSizes = '(min-width: 70rem) 22rem, 50vw';
     <h2 class="piece piece-next" id="maya-sabha"><span class="num">2</span>Maya Sabha</h2>
     <figure class="item wide" data-item data-entry="maya-sabha">
       <div class="media">
-        {/* The film (under 100 MB, so one plain file). It starts when the show reaches it: key 2. */}
-        <video src="/trc-2026/maya-sabha.mp4" poster="/trc-2026/maya-sabha-poster.jpg" data-autoplay
+        {/* The film (under 100 MB, so one plain file). It starts when the show reaches it: key 2.
+            Before it plays it shows black, as the film itself opens: no frame of the reveal. */}
+        <video src="/trc-2026/maya-sabha.mp4" poster="/trc-2026/maya-sabha-black.png" data-autoplay
           width="1920" height="1080" controls playsinline preload="metadata" aria-label="Maya Sabha, film, 49 seconds"></video>
         <button type="button" class="fs" data-fs aria-label="Open Maya Sabha full screen">⛶</button>
       </div>
