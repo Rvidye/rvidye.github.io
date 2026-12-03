@@ -1,27 +1,10 @@
 ---
-/*
- * Presentation page for the 2026 Teapot Rendering Competition. The 4K still
- * follows the film, and pressing 2 jumps past the notes to Maya Sabha (its
- * film, then its last frame in 4K and that frame's two render passes).
- *
- * It works like the course's own entry pages
- * (graphics.cs.utah.edu/courses/cs6620/fall2025/slideshow.js), which the
- * competition is presented from: click a picture (or ⛶ on the film and the
- * sliders) to go full screen there; ←/→ or PageUp/PageDown step through
- * everything in order, the film plays when it comes up, Home/End jump to the
- * ends, Enter starts from the film, Esc leaves, and C shows or hides captions.
- *
- * The film is the 1080p file cut into pieces under 100 MB (no re-encoding), in
- * demos/teapot-story/site/film/, served at /lab/teapot-story/film/. The
- * thumbnail for the competition is public/trc-2026/thumb.jpg (288 × 162).
- *
- * Pictures: final 1080p film frames, continuity tests and rejected scenes.
- * The 4K render is JPEG 95 in
- * public/trc-2026/. Every number below is from the render logs and scene files.
- */
 import type { ImageMetadata } from 'astro';
+import type { ComponentProps } from 'astro/types';
 import { Image } from 'astro:assets';
 import BaseLayout from '../../layouts/BaseLayout.astro';
+import RecognitionList from '../../components/RecognitionList.astro';
+import CompareSlider from '../../components/CompareSlider.astro';
 import hero from '../../assets/trc-2026/hero-4k.jpg';
 import crtClose from '../../assets/trc-2026/crt-close.jpg';
 import crtZoom from '../../assets/trc-2026/crt-zoom.png';
@@ -45,17 +28,23 @@ import goldGallery from '../../assets/demos/teapot-story/monument.jpg';
 import catalogGallery from '../../assets/trc-2026/rejected-catalog-gallery.png';
 import r30Wall from '../../assets/trc-2026/rejected-r30-wall.png';
 import mayaHpg from '../../assets/trc-2026/maya-sabha-hpg.jpg';
+import awardJury from '../../assets/trc-2026/award-jury.jpg';
+import awardTrophy from '../../assets/trc-2026/award-trophy.jpg';
+import awardDesk from '../../assets/trc-2026/award-trophy-desk.jpg';
 
-interface Shot { kind?: 'shot'; src: ImageMetadata; alt: string; text: string; light?: boolean; compact?: boolean }
-interface Side { src: ImageMetadata; label: string; alt: string }
-interface Slider { kind: 'slider'; left: Side; right: Side; text: string }
-type Item = Shot | Slider;
-interface Section { title: string; cue?: string; rows: Item[][] }
+interface Shot { src: ImageMetadata; alt: string; text: string; light?: boolean; compact?: boolean }
+interface Section {
+  title: string;
+  cue: string;
+  rows: Shot[][];
+  comparison?: Pick<ComponentProps<typeof CompareSlider>, 'before' | 'after'>;
+  note?: string;
+}
 
 const sections: Section[] = [
   {
     title: 'Shading models',
-    cue: 'I added Phong and Blinn–Phong BRDFs to the same FoxRT material.',
+    cue: 'The film opens with Newell’s teapot as a wireframe. As the surface fills in, the same shape lets me show what changes from one shading model to the next. I added Phong and Blinn–Phong BRDFs to the same FoxRT material.',
     rows: [
       [{
         src: wireframe,
@@ -94,6 +83,7 @@ const sections: Section[] = [
   },
   {
     title: 'Curvature continuity',
+    cue: 'For the 2026 teapot I wanted the highlights to travel smoothly across the seams. The chrome renders use the same lighting so you can see what changes at the patch join.',
     rows: [
       [{
         src: combs,
@@ -101,17 +91,16 @@ const sections: Section[] = [
         text: 'G1 · Original teapot &nbsp; | &nbsp; G2 · 2026 teapot in the film &nbsp; | &nbsp; G3 · Degree elevation to 7',
         light: true,
       }],
-      [{
-        kind: 'slider',
-        left: { src: chromeG1, label: 'G1', alt: 'Full chrome G1 teapot, with reflected light bars that kink at the patch join.' },
-        right: { src: chromeG2, label: 'G2', alt: 'Full chrome G2 teapot under the same lights, with reflected bars bending smoothly over the join.' },
-        text: 'Teapot with G1 and G2 continuity, with just reflections. <a href="https://graphics.cs.utah.edu/research/projects/continuity-enhancement/">Cem Yuksel’s method</a>',
-      }],
     ],
+    comparison: {
+      before: { src: chromeG1, label: 'G1', alt: 'Full chrome G1 teapot, with reflected light bars that kink at the patch join.' },
+      after: { src: chromeG2, label: 'G2', alt: 'Full chrome G2 teapot under the same lights, with reflected bars bending smoothly over the join.' },
+    },
+    note: 'I used <a href="https://graphics.cs.utah.edu/research/projects/continuity-enhancement/">Cem Yuksel’s continuity enhancement method</a>.',
   },
   {
     title: 'CRT noise and scanlines',
-    cue: 'For the static, I raised the sample count from 1 to 64 with a fresh random seed per frame and denoising off.',
+    cue: 'For the CRTs in the last act, I used the renderer’s own noise as static. I raised the sample count from 1 to 64 with a fresh random seed per frame and denoising off.',
     rows: [
       [
         { src: static1, alt: 'The hall heavily speckled at one sample per pixel.', text: '1 sample per pixel' },
@@ -149,393 +138,418 @@ const rejectedStills = [
   },
 ];
 
+const awardPhotos = [
+  {
+    src: awardJury,
+    alt: 'Rushikesh holding the red teapot trophy, standing with four jurors in the seminar room.',
+    caption: 'With four of the jurors after the awards.',
+    sizes: '(min-width: 70rem) 32rem, (min-width: 42rem) 48vw, calc(100vw - 2rem)',
+  },
+  {
+    src: awardTrophy,
+    alt: 'Rushikesh and a juror smiling as they hold the red teapot trophy together.',
+    caption: 'The winner’s trophy.',
+    sizes: '(min-width: 70rem) 24rem, (min-width: 42rem) 36vw, calc(100vw - 2rem)',
+  },
+  {
+    src: awardDesk,
+    alt: 'The red Utah Teapot trophy on a desk in front of a laptop showing a frame from Teapot Story.',
+    caption: 'The trophy at home.',
+    sizes: '(min-width: 70rem) 10rem, (min-width: 42rem) 15vw, min(18rem, calc(100vw - 2rem))',
+  },
+];
+
 const widths = (src: ImageMetadata) => [480, 960].filter((w) => w < src.width).concat(Math.min(src.width, 1920));
-const wideSizes = '(min-width: 70rem) 68rem, 100vw';
-const gridSizes = '(min-width: 70rem) 22rem, 50vw';
+const wideSizes = '(min-width: 70rem) 68rem, calc(100vw - 2rem)';
+const rowSizes = (columns: number) => `(min-width: 70rem) ${Math.ceil(68 / columns)}rem, (min-width: 42rem) ${Math.ceil(100 / columns)}vw, calc(100vw - 2rem)`;
 
 ---
 
 <BaseLayout
-  title="Teapot Rendering Competition 2026"
-  description="Teapot Story and Maya Sabha, Rushikesh Vidye’s two entries for the 2026 Teapot Rendering Competition."
-  image={{ src: hero, alt: 'A dark hall with five cream Utah teapots on tiered plinths and a chrome teapot in front of a warm glowing disc.' }}
+  title="Teapot Story and Maya Sabha at TRC 2026"
+  description="Teapot Story and Maya Sabha, two animated shorts I made for my last Teapot Rendering Competition at the University of Utah."
+  image={{ src: hero, alt: 'Six versions of the Utah Teapot on tiered plinths, with the chrome 2026 model in the foreground.', previewHeight: 627 }}
 >
-  <p class="meta who">Rushikesh Vidye · University of Utah</p>
-  <h1 class="page-title">2026 Teapot Rendering Competition</h1>
-  <nav class="piece-links" aria-label="Competition entries">
-    <a href="#teapot-story">1. Teapot Story</a>
-    <a href="#maya-sabha">2. Maya Sabha</a>
-  </nav>
-  <p class="hint">Full screen keys · ←/→ to advance · 2 for Maya Sabha · C for captions · Esc to exit</p>
+  <header class="page-heading">
+    <p class="meta">Rushikesh Vidye · University of Utah</p>
+    <h1>2026 Teapot Rendering Competition</h1>
+    <p class="prose">
+      Students render scenes featuring the Utah Teapot using software they wrote. <a href="https://graphics.cs.utah.edu/trc/">About the competition</a>.
+    </p>
+    <nav class="piece-links" aria-label="Competition entries">
+      <a href="#teapot-story">Teapot Story</a>
+      <a href="#maya-sabha">Maya Sabha</a>
+    </nav>
+  </header>
 
-  <div class="show" data-show>
-    <h2 class="piece" id="teapot-story"><span class="num">1</span>Teapot Story</h2>
-    <figure class="item wide" data-item>
-      <div class="media">
-        <video id="film" data-autoplay controls playsinline preload="metadata" poster="/trc-2026/poster-newell.jpg" width="1920" height="1080" aria-label="Teapot Story, film, 3 minutes 1 second"></video>
-        <button type="button" class="fs" data-fs aria-label="Open Teapot Story full screen">⛶</button>
-      </div>
+  <article class="piece" id="teapot-story" aria-labelledby="teapot-story-title">
+    <header class="piece-heading">
+      <h2 id="teapot-story-title">Teapot Story</h2>
+      <RecognitionList items={[{ label: 'Competition Winner · Audience Choice' }]} />
+    </header>
+    <p class="prose">
+      I started <em>Teapot Story</em> to trace the Utah Teapot’s evolution, from Martin
+      Newell’s 1975 sketch at the University of Utah to the 2026 model. Going through
+      that history made me think about how much of what I do today builds on work
+      someone else took the time to share. The film became a way to thank the people
+      behind the rendering tools and techniques I use.
+    </p>
+
+    <figure class="frame">
+      <video id="film" controls playsinline preload="metadata" poster="/trc-2026/poster-newell.jpg"
+        width="1920" height="1080" aria-label="Teapot Story, 3 minutes 1 second"></video>
       <figcaption>My attempt at summarizing the history of the teapot.</figcaption>
+      <p class="prose" id="film-note" hidden>
+        This browser could not play the film here. <a href="/lab/teapot-story/">Open the standalone player</a>.
+      </p>
     </figure>
 
-    <h3 class="sec">Final Frame</h3>
-    <figure class="item wide" data-item>
-      <div class="media">
-        {/* JPEG 95 without chroma subsampling, not the site's WebP: the dark hall bands otherwise. */}
-        <img src="/trc-2026/hero-1920.jpg" srcset="/trc-2026/hero-1920.jpg 1920w, /trc-2026/hero-3840.jpg 3840w" sizes={wideSizes} width="3840" height="2160" alt="The final render, 3840 × 2160: five cream teapots on tiered plinths and the chrome 2026 teapot in front of a warm glowing disc." />
-      </div>
-      <figcaption>The historic models and the 2026 teapot in one frame. Re-rendered at 3840 × 2160. <a href="/trc-2026/hero-3840.jpg">Full size</a></figcaption>
+    <figure class="frame">
+      <a href="/trc-2026/hero-3840.jpg" aria-label="Open the full-resolution Teapot Story final frame">
+        <img src="/trc-2026/hero-1920.jpg" srcset="/trc-2026/hero-1920.jpg 1920w, /trc-2026/hero-3840.jpg 3840w"
+          sizes={wideSizes} width="3840" height="2160" loading="lazy" decoding="async"
+          alt="Five historic Utah Teapots on tiered plinths and the chrome 2026 teapot in front of a warm glowing disc." />
+      </a>
+      <figcaption>The historic models and the 2026 teapot in one frame. <a href="/trc-2026/hero-3840.jpg">View the 4K still</a>.</figcaption>
     </figure>
 
-    <div class="item settings" data-item>
-      <div class="media">
-        <dl>
-          <div><dt>Film</dt><dd>1920 × 1080, 24 fps</dd></div>
-          <div><dt>Renderer</dt><dd>FoxRT Volumetric Path Integrator</dd></div>
-          <div><dt>Samples</dt><dd>Two passes totaling 2,048 samples per pixel for most shots. Chrome close-ups used 4,096 per pass.</dd></div>
-          <div><dt>Denoising</dt><dd>OptiX</dd></div>
-          <div><dt>Render time</dt><dd><strong>64,349 core-hours</strong> at the University of Utah’s CHPC Guest Node</dd></div>
-          <div><dt>The 4K still</dt><dd>16 renders per light group (16,384 samples per pixel per group), with up to 100 bounces per path</dd></div>
-          <div><dt>Scenes</dt><dd>Built in Houdini and exported to FoxRT with one scene file per frame</dd></div>
-        </dl>
-      </div>
-    </div>
+    <p class="prose">
+      I put renders from past competitions on the wall in the last act. Those images
+      made me want to make something of my own. I wanted the artists who made them to
+      have a place in the film, too. We all make the teapot special.
+    </p>
 
     {sections.map((section) => (
-        <Fragment>
-          <h3 class="sec">{section.title}</h3>
-          {section.cue && <p class="cue">{section.cue}</p>}
-          {section.rows.map((row) => (
-            <div class:list={['row', { single: row.length === 1 }]} style={`--cols: ${row.length}`}>
-              {row.map((item) => item.kind === 'slider' ? (
-                <figure class="item wide compare" data-item>
-                  <div class="media cmp" style="--pos: 50%">
-                    <Image class="cmp-after" src={item.right.src} alt={item.right.alt} widths={widths(item.right.src)} sizes={wideSizes} quality={92} />
-                    <Image class="cmp-before" src={item.left.src} alt={item.left.alt} widths={widths(item.left.src)} sizes={wideSizes} quality={92} />
-                    <span class="cmp-line" aria-hidden="true"></span>
-                    <span class="cmp-label left" aria-hidden="true">{item.left.label}</span>
-                    <span class="cmp-label right" aria-hidden="true">{item.right.label}</span>
-                    <input type="range" min="0" max="100" step="0.5" value="50" aria-label={`Compare: left ${item.left.label}, right ${item.right.label}`} />
-                    <button type="button" class="fs" data-fs aria-label="Full screen">⛶</button>
-                  </div>
-                  <figcaption set:html={item.text} />
-                </figure>
-              ) : (
-                <figure class:list={['item', { wide: row.length === 1 }]} data-item>
-                  <div class:list={['media', { light: item.light, compact: item.compact }]}>
-                    <Image src={item.src} alt={item.alt} widths={widths(item.src)} sizes={row.length === 1 ? wideSizes : gridSizes} quality={90} />
-                  </div>
-                  <figcaption set:html={item.text} />
-                </figure>
-              ))}
-            </div>
-          ))}
-        </Fragment>
+      <section class="chapter">
+        <h3>{section.title}</h3>
+        <p class="prose">{section.cue}</p>
+        {section.rows.map((row) => (
+          <div class:list={['row', { single: row.length === 1 }]} style={`--columns: ${row.length}`}>
+            {row.map((shot) => (
+              <figure class:list={['frame', { compact: shot.compact }]}>
+                <Image src={shot.src} alt={shot.alt} widths={widths(shot.src)}
+                  sizes={row.length === 1 ? wideSizes : rowSizes(row.length)}
+                  class:list={[{ light: shot.light }]} quality={90} />
+                <figcaption set:html={shot.text} />
+              </figure>
+            ))}
+          </div>
+        ))}
+        {section.comparison && (
+          <CompareSlider {...section.comparison} sizes={wideSizes} fullscreen>
+            {section.note && <span set:html={section.note} />}
+          </CompareSlider>
+        )}
+      </section>
     ))}
 
-    <h3 class="sec">Rejected ideas that didn’t make the cut</h3>
-    <figure class="item wide" data-item>
-      <div class="media">
+    <section class="chapter">
+      <h3>Render settings</h3>
+      <dl class="settings">
+        <div><dt>Film</dt><dd>1920 × 1080, 24 fps</dd></div>
+        <div><dt>Renderer</dt><dd>FoxRT Volumetric Path Integrator</dd></div>
+        <div><dt>Samples</dt><dd>Two passes totaling 2,048 samples per pixel for most shots. Chrome close-ups used 4,096 per pass.</dd></div>
+        <div><dt>Denoising</dt><dd>OptiX</dd></div>
+        <div><dt>Render time</dt><dd><strong>64,349 core-hours</strong> at the University of Utah’s CHPC Guest Node</dd></div>
+        <div><dt>The 4K still</dt><dd>16 renders per light group (16,384 samples per pixel per group), with up to 100 bounces per path</dd></div>
+        <div><dt>Scenes</dt><dd>Built in Houdini and exported to FoxRT with one scene file per frame</dd></div>
+      </dl>
+    </section>
+
+    <section class="chapter">
+      <h3>Ideas that didn’t make the cut</h3>
+      <p class="prose">
+        I played with how to move from Newell to Blinn, and with different ways to
+        show the past competition renders. Here are a few of those experiments.
+      </p>
+      <figure class="frame">
         <video src="/trc-2026/rejected-super-saiyan.mp4" poster="/trc-2026/rejected-super-saiyan-poster.jpg"
           width="1280" height="720" controls playsinline preload="none" aria-label="Newell to Blinn Super Saiyan transformation test"></video>
-        <button type="button" class="fs" data-fs aria-label="Open the transformation test full screen">⛶</button>
+        <figcaption>Newell to Blinn, staged as a Super Saiyan transformation.</figcaption>
+      </figure>
+      <div class="row" style="--columns: 2">
+        {rejectedStills.map(({ src, alt, caption }) => (
+          <figure class="frame">
+            <Image {src} {alt} widths={widths(src)} sizes={rowSizes(2)} quality={92} />
+            <figcaption>{caption}</figcaption>
+          </figure>
+        ))}
       </div>
-      <figcaption>Newell to Blinn, staged as a Super Saiyan transformation.</figcaption>
+    </section>
+  </article>
+
+  <article class="piece" id="maya-sabha" aria-labelledby="maya-sabha-title">
+    <header class="piece-heading">
+      <h2 id="maya-sabha-title">Maya Sabha</h2>
+      <RecognitionList items={[{ label: 'Juror Award' }]} />
+    </header>
+    <p class="prose">
+      I first tried to imagine the hall of illusions from the <em>Mahabharata</em> in a
+      ShaderToy demo for HPG. For this film, I wanted to see what that idea could
+      become with FoxRT and a temple we could build in Houdini. M-J Nelson helped
+      build that temple, worked on the simulations, and helped me test the renderer.
+    </p>
+
+    <figure class="frame">
+      <video src="/trc-2026/maya-sabha.mp4" poster="/trc-2026/maya-sabha-black.png"
+        width="1920" height="1080" controls playsinline preload="none" aria-label="Maya Sabha, 49 seconds"></video>
+      <figcaption>
+        <strong>Technical Artist</strong> · M-J Nelson · <a href="https://www.artstation.com/mjnelson3d">ArtStation</a> · <a href="https://www.linkedin.com/in/m-j-nelson-75a6283a1">LinkedIn</a>
+      </figcaption>
     </figure>
-    <div class="row" style="--cols: 2">
-      {rejectedStills.map(({ src, alt, caption }) => (
-        <figure class="item" data-item>
-          <div class="media">
-            <Image {src} {alt} widths={widths(src)} sizes={gridSizes} quality={92} />
-          </div>
+
+    <figure class="frame">
+      <a href="/trc-2026/maya-sabha-3840.jpg" aria-label="Open the full-resolution Maya Sabha final frame">
+        <img src="/trc-2026/maya-sabha-1920.jpg" srcset="/trc-2026/maya-sabha-1920.jpg 1920w, /trc-2026/maya-sabha-3840.jpg 3840w"
+          sizes={wideSizes} width="3840" height="2160" loading="lazy" decoding="async"
+          alt="A cut-glass Utah Teapot on a stone slab in a flooded temple hall lit by amber diyas and moonlight." />
+      </a>
+      <figcaption>The film’s final frame. <a href="/trc-2026/maya-sabha-3840.jpg">View the 4K still</a>.</figcaption>
+    </figure>
+
+    <section class="chapter">
+      <h3>Lighting the hall</h3>
+      <p class="prose">
+        I wanted the moonlight to reveal the teapot and the colored light it cast
+        onto the slab. I rendered path tracing and photon mapping as separate passes in
+        FoxRT, then composited them with the photon pass at 0.6.
+      </p>
+      <CompareSlider
+        before={{
+          src: '/trc-2026/maya-sabha-pt-1920.jpg',
+          srcset: '/trc-2026/maya-sabha-pt-1920.jpg 1920w, /trc-2026/maya-sabha-pt-3840.jpg 3840w',
+          width: 3840, height: 2160,
+          alt: 'The path-traced hall, diyas, water and teapot, with a plain dark shadow under the teapot.',
+          label: 'Path tracing',
+        }}
+        after={{
+          src: '/trc-2026/maya-sabha-photon-1920.jpg',
+          srcset: '/trc-2026/maya-sabha-photon-1920.jpg 1920w, /trc-2026/maya-sabha-photon-3840.jpg 3840w',
+          width: 3840, height: 2160,
+          alt: 'The photon-mapped pass on black, showing the teapot and the colored light it throws onto the slab.',
+          label: 'Photon mapping',
+        }}
+        sizes={wideSizes} fullscreen
+      >
+        <a href="/trc-2026/maya-sabha-pt-3840.jpg">Path tracing in 4K</a> · <a href="/trc-2026/maya-sabha-photon-3840.jpg">Photon mapping in 4K</a>
+      </CompareSlider>
+    </section>
+
+    <section class="chapter">
+      <h3>The original ShaderToy demo</h3>
+      <figure class="frame hpg-collage">
+        <Image src={mayaHpg} alt="Four views from the original HPG ShaderToy demo: the main hall, colorful portals, the crystal rotunda, and the pool chamber."
+          widths={widths(mayaHpg)} sizes="(min-width: 42rem) 40rem, calc(100vw - 2rem)" quality={92} />
+        <figcaption><a href="/demos/mayasabha/">See how I built the original HPG demo</a>.</figcaption>
+      </figure>
+    </section>
+  </article>
+
+  <section class="piece closing" aria-labelledby="trc-behind-the-scenes">
+    <h2 id="trc-behind-the-scenes">TRC behind the scenes</h2>
+    <p class="prose">
+      I’m graduating next semester, so I knew this would be my last TRC as a student.
+      In 2022, I was learning to trace my first rays with Peter Shirley’s <a href="https://raytracing.github.io/"><em>Ray Tracing in One Weekend</em></a>.
+    </p>
+    <p class="prose">
+      This year, Peter was on the jury, watching films I’d rendered with <a href="/work/foxrt/">FoxRT</a>, my own ray tracer. Then he handed me the trophy.
+      It felt like coming full circle.
+    </p>
+    <div class="award-photos">
+      {awardPhotos.map(({ src, alt, caption, sizes }) => (
+        <figure class="frame">
+          <Image {src} {alt} {sizes} widths={widths(src)} quality={90} />
           <figcaption>{caption}</figcaption>
         </figure>
       ))}
     </div>
-
-    <h2 class="piece piece-next" id="maya-sabha"><span class="num">2</span>Maya Sabha</h2>
-    <figure class="item wide" data-item data-entry="maya-sabha">
-      <div class="media">
-        {/* The film (under 100 MB, so one plain file). It starts when the show reaches it: key 2.
-            Before it plays it shows black, as the film itself opens: no frame of the reveal. */}
-        <video src="/trc-2026/maya-sabha.mp4" poster="/trc-2026/maya-sabha-black.png" data-autoplay
-          width="1920" height="1080" controls playsinline preload="metadata" aria-label="Maya Sabha, film, 49 seconds"></video>
-        <button type="button" class="fs" data-fs aria-label="Open Maya Sabha full screen">⛶</button>
-      </div>
-      <figcaption><strong>Technical Artist:</strong> M-J Nelson<br /><a href="https://www.artstation.com/mjnelson3d">ArtStation</a> · <a href="https://www.linkedin.com/in/m-j-nelson-75a6283a1">LinkedIn</a></figcaption>
-    </figure>
-
-    {/* The film's last frame at 4K, then its two render passes on a slider. JPEG 95 without chroma
-        subsampling in public/trc-2026/, like the hall above. Both passes carry the same grade as
-        the final picture, the photon pass at the weight it has there (0.6), so they add up to it. */}
-    <figure class="item wide" data-item>
-      <div class="media">
-        <img src="/trc-2026/maya-sabha-1920.jpg" srcset="/trc-2026/maya-sabha-1920.jpg 1920w, /trc-2026/maya-sabha-3840.jpg 3840w" sizes={wideSizes} width="3840" height="2160" loading="lazy" decoding="async" alt="The film’s final frame, 3840 × 2160: a cut-glass Utah teapot on a stone slab in a flooded temple hall lit by amber diyas, with moonlight falling on it from above." />
-      </div>
-      <figcaption>The film’s final frame, re-rendered at 3840 × 2160. <a href="/trc-2026/maya-sabha-3840.jpg">Full size</a></figcaption>
-    </figure>
-    <figure class="item wide compare" data-item>
-      <div class="media cmp" style="--pos: 50%">
-        <img class="cmp-after" src="/trc-2026/maya-sabha-photon-1920.jpg" srcset="/trc-2026/maya-sabha-photon-1920.jpg 1920w, /trc-2026/maya-sabha-photon-3840.jpg 3840w" sizes={wideSizes} width="3840" height="2160" loading="lazy" decoding="async" alt="The photon-mapped pass of the same frame: on black, the cut-glass teapot lit from within and the light it throws across the top of the slab." />
-        <img class="cmp-before" src="/trc-2026/maya-sabha-pt-1920.jpg" srcset="/trc-2026/maya-sabha-pt-1920.jpg 1920w, /trc-2026/maya-sabha-pt-3840.jpg 3840w" sizes={wideSizes} width="3840" height="2160" loading="lazy" decoding="async" alt="The path-traced pass of the same frame: the hall, the diyas, the water and the teapot, with a plain dark shadow under the teapot." />
-        <span class="cmp-line" aria-hidden="true"></span>
-        <span class="cmp-label left" aria-hidden="true">Path tracing</span>
-        <span class="cmp-label right" aria-hidden="true">Photon mapping</span>
-        <input type="range" min="0" max="100" step="0.5" value="50" aria-label="Compare: left path tracing, right photon mapping" />
-        <button type="button" class="fs" data-fs aria-label="Full screen">⛶</button>
-      </div>
-      <figcaption>I render path tracing and photon mapping as separate passes, then composite them with the photon pass at 0.6.</figcaption>
-    </figure>
-
-    <p class="lede">
-      This was my submission for HPG 2026 this summer. I wanted to revisit the idea and improve on it,
-      to create an environment more suited to the epic.
-    </p>
-    <figure class="item wide hpg-collage" data-item>
-      <div class="media">
-        <Image src={mayaHpg} alt="Four views from the original HPG ShaderToy demo: the main hall, colorful portals, the crystal rotunda, and the pool chamber."
-          widths={widths(mayaHpg)} sizes="(min-width: 42rem) 40rem, 100vw" quality={92} />
-      </div>
-    </figure>
-
-    <div class="nav" aria-label="Full screen controls">
-      <button type="button" data-prev aria-label="Previous">←</button>
-      <button type="button" data-next aria-label="Next">→</button>
-      <button type="button" data-close aria-label="Leave full screen">✕</button>
-    </div>
-  </div>
-  <p class="film-note" id="film-note" hidden>The film could not be started in this browser.</p>
+  </section>
 </BaseLayout>
 
-{/* hls.js, pinned. It joins the film's pieces where the browser has no HLS of its own. */}
+{/* HLS.js plays the original film segments in browsers without native HLS. */}
 <script is:inline src="https://cdn.jsdelivr.net/npm/hls.js@1.5.20/dist/hls.min.js"></script>
 
 <script>
-  // ---- The film ---------------------------------------------------------------
-  // Buffering starts when the page opens (up to two minutes ahead), so a slow
-  // network has caught up by the time the film is played.
-  const film = document.getElementById('film') as HTMLVideoElement;
-  const src = '/lab/teapot-story/film/film.m3u8';
-  const Hls = (window as any).Hls;
-  if (Hls && Hls.isSupported()) {
-    const hls = new Hls({ maxBufferLength: 120, maxMaxBufferLength: 240, maxBufferSize: 120 * 1000 * 1000 });
-    hls.on(Hls.Events.ERROR, (_: unknown, d: any) => {
-      if (!d.fatal) return;
-      if (d.type === Hls.ErrorTypes.NETWORK_ERROR) hls.startLoad();
-      else if (d.type === Hls.ErrorTypes.MEDIA_ERROR) hls.recoverMediaError();
-      else document.getElementById('film-note')!.hidden = false;
-    });
-    hls.loadSource(src);
-    hls.attachMedia(film);
-  } else if (film.canPlayType('application/vnd.apple.mpegurl')) {
-    film.src = src;
+  const film = document.querySelector<HTMLVideoElement>('#film')!;
+  const note = document.querySelector<HTMLElement>('#film-note')!;
+  const source = '/lab/teapot-story/film/film.m3u8';
+
+  if (film.canPlayType('application/vnd.apple.mpegurl')) {
+    film.src = source;
+    film.addEventListener('error', () => { note.hidden = false; });
   } else {
-    document.getElementById('film-note')!.hidden = false;
+    const Hls = (window as any).Hls;
+    if (Hls?.isSupported()) {
+      const hls = new Hls();
+      hls.on(Hls.Events.ERROR, (_: unknown, detail: any) => {
+        if (detail.fatal) note.hidden = false;
+      });
+      hls.attachMedia(film);
+      hls.loadSource(source);
+    } else {
+      note.hidden = false;
+    }
   }
-
-  // ---- The sliders --------------------------------------------------------------
-  for (const cmp of document.querySelectorAll<HTMLElement>('.cmp')) {
-    const input = cmp.querySelector('input')!;
-    input.addEventListener('input', () => cmp.style.setProperty('--pos', `${input.value}%`));
-  }
-
-  // ---- Full screen, as the course's entry pages do it --------------------------
-  const show = document.querySelector<HTMLElement>('[data-show]')!;
-  const items = [...show.querySelectorAll<HTMLElement>('[data-item]')];
-  const nav = show.querySelector<HTMLElement>('.nav')!;
-  let current = -1;
-  let idle = 0;
-
-  const native = () => (document.fullscreenElement ?? (document as any).webkitFullscreenElement) === show;
-  const isFull = () => native() || show.classList.contains('is-full');
-
-  const select = (i: number) => {
-    i = Math.max(0, Math.min(items.length - 1, i));
-    if (i !== current) items[current]?.querySelector('video')?.pause();
-    items.forEach((el, k) => el.classList.toggle('selected', k === i));
-    current = i;
-    items[i].querySelector<HTMLVideoElement>('video[data-autoplay]')?.play().catch(() => {});
-  };
-
-  const cleanUp = () => {
-    items[current]?.querySelector('video')?.pause();
-    items.forEach((el) => el.classList.remove('selected'));
-    current = -1;
-  };
-
-  const enter = (i: number) => {
-    // Full-size pictures once they fill the screen.
-    show.querySelectorAll<HTMLImageElement>('img').forEach((img) => { img.sizes = '100vw'; img.loading = 'eager'; });
-    // Where the browser refuses full screen, or never answers (some embedded
-    // views), the show fills the window instead.
-    const fallback = () => {
-      if (current >= 0 && !native()) { show.classList.add('is-full'); document.documentElement.style.overflow = 'hidden'; }
-    };
-    const request = show.requestFullscreen ?? (show as any).webkitRequestFullscreen;
-    select(i);
-    if (!request) fallback();
-    else {
-      try {
-        const pending = request.call(show);
-        if (pending && typeof pending.catch === 'function') pending.catch(fallback);
-      } catch { fallback(); }
-      window.setTimeout(fallback, 500);
-    }
-    wake();
-  };
-
-  const leave = () => {
-    if (show.classList.contains('is-full')) { show.classList.remove('is-full'); document.documentElement.style.overflow = ''; cleanUp(); }
-    else if (native()) (document.exitFullscreen ?? (document as any).webkitExitFullscreen).call(document);
-  };
-
-  const onChange = () => {
-    if (native() && show.classList.contains('is-full')) { show.classList.remove('is-full'); document.documentElement.style.overflow = ''; }
-    if (!isFull()) cleanUp();
-  };
-  document.addEventListener('fullscreenchange', onChange);
-  document.addEventListener('webkitfullscreenchange', onChange);
-
-  // The arrows show while the mouse moves, then fade.
-  const wake = () => {
-    nav.classList.add('awake');
-    clearTimeout(idle);
-    idle = window.setTimeout(() => nav.classList.remove('awake'), 2000);
-  };
-  show.addEventListener('mousemove', () => { if (isFull()) wake(); });
-
-  items.forEach((el, i) => {
-    el.querySelector('.media > img, .media > picture > img')?.addEventListener('click', () => { if (!isFull()) enter(i); });
-    el.querySelector('[data-fs]')?.addEventListener('click', () => enter(i));
-  });
-  nav.querySelector('[data-prev]')!.addEventListener('click', () => select(current - 1));
-  nav.querySelector('[data-next]')!.addEventListener('click', () => select(current + 1));
-  nav.querySelector('[data-close]')!.addEventListener('click', leave);
-
-  document.addEventListener('keydown', (e) => {
-    if (e.altKey || e.ctrlKey || e.metaKey) return;
-    if (!isFull()) {
-      // Enter starts the show from the film, unless a link or control has the focus.
-      if (e.key === 'Enter' && !(e.target as HTMLElement).closest('a, button, input, textarea, select, video')) { enter(0); e.preventDefault(); }
-      return;
-    }
-    switch (e.key) {
-      case 'ArrowRight': case 'PageDown': select(current + 1); break;
-      case 'ArrowLeft': case 'PageUp': select(current - 1); break;
-      case 'Home': select(0); break;
-      case '2': select(items.findIndex((item) => item.dataset.entry === 'maya-sabha')); break;
-      case 'End': select(items.length - 1); break;
-      case 'Enter': case 'Escape': leave(); break;
-      case 'c': case 'C': show.classList.toggle('with-captions'); break;
-      case ' ': {
-        const v = items[current]?.querySelector('video');
-        if (!v) return;
-        if (v.paused) v.play().catch(() => {}); else v.pause();
-        break;
-      }
-      default: return;
-    }
-    e.preventDefault();
-  });
 </script>
 
 <style>
-  .who { margin: 0 0 var(--space-2); }
-  .page-title { margin: 0 0 var(--space-3); font-size: clamp(2rem, 5vw, 3rem); }
-  .piece-links { display: flex; flex-wrap: wrap; gap: var(--space-2) var(--space-4); margin-bottom: var(--space-3); }
-  .piece { display: flex; align-items: center; gap: 0.4em; margin: 0 0 var(--space-3); font-size: clamp(1.75rem, 3.5vw, 2.4rem); letter-spacing: -0.03em; scroll-margin-top: var(--space-3); }
-  .piece-next { margin-top: var(--space-6); border-top: 1px solid var(--color-rule); padding-top: var(--space-5); }
-  .num {
-    display: inline-grid; place-items: center; width: 1.25em; height: 1.25em; border-radius: 50%;
-    background: var(--color-rust); color: var(--color-ribbon-ink); font-size: 0.7em; letter-spacing: 0;
-  }
-  .lede { max-width: 46rem; margin: 0 0 var(--space-3); font-size: 1.15rem; line-height: 1.55; }
-  .hint { margin: 0 0 var(--space-5); color: var(--color-ink-muted); font-size: var(--text-sm); }
-  .sec { margin: var(--space-6) 0 var(--space-3); font-size: var(--text-xl); letter-spacing: -0.02em; }
-  .sec:first-of-type { margin-top: 0; }
-  .cue { max-width: 46rem; margin: 0 0 var(--space-3); }
-
-  /* On the page: wide items full width, the rest in rows, a line under each. */
-  .item { position: relative; margin: 0; }
-  .item.wide { margin-bottom: var(--space-4); }
-  .media { position: relative; background: #000; }
-  .media.light { background: #fff; }
-  .media.compact { max-width: 30rem; }
-  .show:not(:fullscreen, .is-full) .hpg-collage { max-width: 40rem; }
-  .media :is(:global(img), video) { display: block; width: 100%; height: auto; }
-  .media > :global(img) { cursor: zoom-in; }
-  .row { display: grid; grid-template-columns: repeat(var(--cols), minmax(0, 1fr)); gap: var(--space-4) var(--space-3); margin-bottom: var(--space-4); }
-  .row:not(.single) .media :global(img) { aspect-ratio: 16 / 9; object-fit: contain; }
-  .row.single .item { margin-bottom: 0; }
-  figcaption { margin-top: var(--space-2); color: var(--color-ink-muted); font-size: var(--text-sm); line-height: 1.5; }
-  figcaption :global(code) { overflow-wrap: anywhere; }
-  .fs {
-    position: absolute; top: var(--space-2); right: var(--space-2); z-index: 3; padding: 0.1em 0.45em;
-    border: 0; background: rgb(0 0 0 / 0.55); color: #fff; font-size: 1.3rem; line-height: 1.2; cursor: pointer;
+  .page-heading {
+    margin-bottom: clamp(2rem, 5vw, 3.5rem);
   }
 
-  /* Render settings: a plain table on the page, a panel in full screen. */
-  .settings .media { background: var(--color-paper-shade); padding: var(--space-4) var(--space-5); }
-  .settings dl { margin: 0; display: grid; gap: var(--space-2); }
-  .settings dl > div { display: grid; grid-template-columns: 9rem 1fr; gap: var(--space-3); }
-  .settings dt { color: var(--color-ink-muted); font-size: var(--text-sm); }
-  .settings dd { margin: 0; font-size: var(--text-sm); }
-  .settings { margin-bottom: var(--space-4); }
-
-  /* The G1/G2/G3 sliders: the left render covers the part left of the line. */
-  .cmp { overflow: hidden; user-select: none; }
-  .cmp :global(img.cmp-before) { position: absolute; inset: 0; height: 100%; clip-path: inset(0 calc(100% - var(--pos)) 0 0); }
-  .cmp-line { position: absolute; top: 0; bottom: 0; left: var(--pos); width: 2px; margin-left: -1px; background: #fff; pointer-events: none; z-index: 1; }
-  .cmp-label { position: absolute; top: var(--space-2); z-index: 1; padding: 0.1em 0.5em; background: var(--color-chip); color: var(--color-chip-ink); font-size: var(--text-sm); font-weight: 600; pointer-events: none; }
-  .cmp-label.left { left: var(--space-2); }
-  .cmp-label.right { right: 3rem; }
-  .cmp input { position: absolute; inset: 0; z-index: 2; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: ew-resize; }
-
-  .nav { display: none; }
-  .film-note { color: var(--color-ink-muted); }
-
-  /* Full screen: one item at a time on black. C toggles captions. */
-  .show:fullscreen, .show.is-full { width: 100vw; height: 100vh; margin: 0; background: #000; overflow: hidden; }
-  .show.is-full { position: fixed; inset: 0; z-index: 1000; }
-  .show:is(:fullscreen, .is-full) :is(.piece, .lede, .sec, .cue, .fs) { display: none; }
-  .show:is(:fullscreen, .is-full) .row { display: contents; }
-  .show:is(:fullscreen, .is-full) .item { display: none; }
-  .show:is(:fullscreen, .is-full) .item.selected { display: block; position: absolute; inset: 0; margin: 0; }
-  .show:is(:fullscreen, .is-full) .item.selected .media { position: absolute; inset: 0; max-width: none; background: #000; }
-  .show:is(:fullscreen, .is-full) .item.selected .media :is(video, :global(img)) {
-    width: 100%; height: 100%; aspect-ratio: auto; object-fit: contain; cursor: default;
+  .page-heading .meta {
+    margin: 0 0 var(--space-2);
   }
-  .show:is(:fullscreen, .is-full) .item.selected figcaption { display: none; }
-  .show.with-captions:is(:fullscreen, .is-full) .item.selected figcaption {
+
+  h1 {
+    margin: 0 0 var(--space-3);
+    font-size: clamp(2.1rem, 5.7vw, 4.2rem);
+    line-height: 1.05;
+  }
+
+  h2 {
+    margin: 0;
+    font-size: clamp(1.9rem, 4.6vw, 3.05rem);
+    line-height: 1.12;
+  }
+
+  h3 {
+    margin: 0 0 var(--space-3);
+    font-size: var(--text-xl);
+  }
+
+  .piece-links {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-2) var(--space-4);
+    font: 600 var(--text-sm)/1.5 var(--font-sans);
+  }
+
+  .piece {
+    border-top: 1px solid var(--color-rule);
+    padding-top: var(--space-4);
+    scroll-margin-top: var(--space-4);
+  }
+
+  .piece + .piece {
+    margin-top: clamp(3rem, 7vw, 5rem);
+  }
+
+  .piece-heading {
+    display: grid;
+    gap: var(--space-1);
+    margin-bottom: var(--space-4);
+  }
+
+  .prose {
+    max-width: 68ch;
+    margin: 0 0 var(--space-4);
+  }
+
+  .chapter {
+    margin-top: clamp(1.75rem, 4vw, 3rem);
+  }
+
+  .frame {
+    margin: 0 0 var(--space-4);
+  }
+
+  .frame > a {
     display: block;
-    position: absolute; top: 0; left: 0; right: 0; z-index: 4; margin: 0; padding: 0.8rem 9rem 0.8rem 1.2rem;
-    background: rgb(0 0 0 / 0.62); color: #f2f2f2; font-size: clamp(1rem, 1.25vw, 1.35rem); line-height: 1.45;
-  }
-  .show:is(:fullscreen, .is-full) .item.selected figcaption a { color: #e2906f; }
-  /* The slider labels go to the bottom corners, clear of the line along the top. */
-  .show:is(:fullscreen, .is-full) .cmp-label { font-size: 1.2rem; top: auto; bottom: 1.2rem; }
-  .show:is(:fullscreen, .is-full) .cmp-label.right { right: 1.2rem; }
-
-  /* The settings panel in full screen: large white text on black. */
-  .show:is(:fullscreen, .is-full) .settings.selected .media { display: grid; place-items: center; padding: 4rem 8vw; }
-  .show:is(:fullscreen, .is-full) .settings.selected dl { gap: 1.1rem; max-width: 70rem; }
-  .show:is(:fullscreen, .is-full) .settings.selected dl > div { grid-template-columns: 14rem 1fr; }
-  .show:is(:fullscreen, .is-full) .settings.selected :is(dt, dd) { color: #f2f2f2; font-size: clamp(1.1rem, 1.6vw, 1.7rem); line-height: 1.4; }
-  .show:is(:fullscreen, .is-full) .settings.selected dt { color: #e2906f; }
-
-  .show:is(:fullscreen, .is-full) .nav {
-    display: flex; gap: 0.5rem; position: absolute; top: 0.7rem; right: 1rem; z-index: 10;
-    opacity: 0; transition: opacity 0.3s ease-in-out;
-  }
-  .show:is(:fullscreen, .is-full) .nav.awake, .show:is(:fullscreen, .is-full) .nav:hover { opacity: 1; }
-  .nav button {
-    padding: 0.2em 0.6em; border: 0; background: rgb(255 255 255 / 0.8); color: #000;
-    font-size: 1.2rem; line-height: 1.2; cursor: pointer;
   }
 
-  @media (max-width: 40rem) {
-    .row { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-    .row.single { grid-template-columns: minmax(0, 1fr); }
-    .settings dl > div { grid-template-columns: 1fr; gap: 0; }
+  .frame :is(img, video) {
+    display: block;
+    width: 100%;
+    height: auto;
+    background: var(--color-night);
+  }
+
+  .frame img.light {
+    background: #fff;
+  }
+
+  .frame.compact {
+    max-width: 30rem;
+  }
+
+  .frame.hpg-collage {
+    max-width: 40rem;
+  }
+
+  figcaption {
+    margin-top: var(--space-2);
+    color: var(--color-ink-muted);
+    font: var(--text-sm)/1.5 var(--font-sans);
+  }
+
+  .row {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--space-4) var(--space-3);
+    margin-bottom: var(--space-4);
+  }
+
+  .row .frame {
+    margin-bottom: 0;
+  }
+
+  .settings {
+    display: grid;
+    gap: var(--space-2);
+    max-width: 68ch;
+    margin: 0;
+    padding: var(--space-3);
+    border-block: 1px solid var(--color-rule);
+    font-size: var(--text-sm);
+  }
+
+  .settings > div {
+    display: grid;
+    gap: 0 var(--space-3);
+  }
+
+  .settings dt {
+    color: var(--color-ink-muted);
+  }
+
+  .settings dd {
+    margin: 0;
+  }
+
+  .closing h2 {
+    margin-bottom: var(--space-4);
+  }
+
+  .award-photos {
+    display: grid;
+    gap: var(--space-3);
+  }
+
+  .award-photos .frame {
+    margin-bottom: 0;
+  }
+
+  .award-photos .frame:last-child {
+    max-width: 18rem;
+  }
+
+  @media (min-width: 42rem) {
+    .row {
+      grid-template-columns: repeat(var(--columns), minmax(0, 1fr));
+    }
+
+    .row:not(.single) img {
+      aspect-ratio: 16 / 9;
+      object-fit: contain;
+    }
+
+    .settings > div {
+      grid-template-columns: 8rem minmax(0, 1fr);
+    }
+
+    .award-photos {
+      grid-template-columns: minmax(0, 1.778fr) minmax(0, 1.333fr) minmax(0, 0.5625fr);
+    }
   }
 </style>

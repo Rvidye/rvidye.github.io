@@ -16,7 +16,7 @@ interface Props {
   /** Nav section to highlight when the URL doesn't match one, e.g. '/research/'. */
   section?: string;
   /** Social preview image. Only real imagery: leave it out rather than use a placeholder. */
-  image?: { src: ImageMetadata; alt: string };
+  image?: { src: ImageMetadata; alt: string; previewHeight?: number };
   /** Open Graph type. Articles also pass their publication date. */
   type?: 'website' | 'article';
   published?: Date;
@@ -39,7 +39,14 @@ const fullTitle = title ? `${title} · ${SITE.title}` : SITE.title;
 const canonical = Astro.site && !noindex ? new URL(Astro.url.pathname, Astro.site) : undefined;
 
 // A 1200px JPEG is the most widely accepted size and format for link previews.
-const socialImage = image ? await getImage({ src: image.src, width: 1200, format: 'jpg' }) : undefined;
+const socialImage = image
+  ? await getImage({
+      src: image.src,
+      width: 1200,
+      format: 'jpg',
+      ...(image.previewHeight && { height: image.previewHeight, fit: 'cover' }),
+    })
+  : undefined;
 const socialImageUrl = socialImage && Astro.site ? new URL(socialImage.src, Astro.site).href : undefined;
 ---
 

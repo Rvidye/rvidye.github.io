@@ -20,37 +20,46 @@
 import type { ImageMetadata } from 'astro';
 import { Image } from 'astro:assets';
 
-interface Side {
-  src: ImageMetadata;
+type Side = {
   alt: string;
   label: string;
-}
+} & ({ src: ImageMetadata } | { src: string; srcset: string; width: number; height: number });
 
 interface Props {
   before: Side;
   after: Side;
+  sizes?: string;
+  fullscreen?: boolean;
 }
 
-const { before, after } = Astro.props;
+const { before, after, sizes = '(min-width: 58rem) 56rem, calc(100vw - 2rem)', fullscreen = false } = Astro.props;
 const widths = (src: ImageMetadata) => [640, 960, 1280, 1920].filter((w) => w < src.width).concat(src.width);
-const sizes = '(min-width: 58rem) 56rem, calc(100vw - 2rem)';
+const dimensions = 'width' in after ? after : after.src;
+const layers = [{ ...after, layer: 'after' }, { ...before, layer: 'before' }];
 ---
 
-<figure class="compare" data-compare style="--position: 50%">
+<figure class="compare" data-compare style={`--position: 50%; --aspect: ${dimensions.width / dimensions.height}`}>
   <div class="stage">
-    <Image class="after" src={after.src} alt={after.alt} widths={widths(after.src)} sizes={sizes} />
-    <Image class="before" src={before.src} alt={before.alt} widths={widths(before.src)} sizes={sizes} />
-    <span class="label label-before" aria-hidden="true">{before.label}</span>
-    <span class="label label-after" aria-hidden="true">{after.label}</span>
-    <span class="divider" aria-hidden="true"><span class="knob">⟷</span></span>
-    <input
-      type="range"
-      min="0"
-      max="100"
-      step="0.5"
-      value="50"
-      aria-label={`Compare: left is ${before.label}, right is ${after.label}`}
-    />
+    <div class="layers">
+      {layers.map((side) => 'width' in side ? (
+        <img class={side.layer} src={side.src} srcset={side.srcset} sizes={sizes}
+          alt={side.alt} width={side.width} height={side.height} loading="lazy" decoding="async" />
+      ) : (
+        <Image class={side.layer} src={side.src} alt={side.alt} widths={widths(side.src)} sizes={sizes} />
+      ))}
+      <span class="label label-before" aria-hidden="true">{before.label}</span>
+      <span class="label label-after" aria-hidden="true">{after.label}</span>
+      <span class="divider" aria-hidden="true"><span class="knob">⟷</span></span>
+      <input
+        type="range"
+        min="0"
+        max="100"
+        step="0.5"
+        value="50"
+        aria-label={`Compare: left is ${before.label}, right is ${after.label}`}
+      />
+    </div>
+    {fullscreen && <button type="button" class="expand" aria-label="Open comparison full screen" title="Full screen" hidden>⛶</button>}
   </div>
   {Astro.slots.has('default') && <figcaption><slot /></figcaption>}
 </figure>
@@ -61,6 +70,37 @@ const sizes = '(min-width: 58rem) 56rem, calc(100vw - 2rem)';
     const update = () => root.style.setProperty('--position', `${input.value}%`);
     input.addEventListener('input', update);
     update();
+
+    const stage = root.querySelector<HTMLElement>('.stage')!;
+    const expand = root.querySelector<HTMLButtonElement>('.expand');
+    if (!expand) continue;
+    expand.hidden = false;
+
+    const isExpanded = () => document.fullscreenElement === stage || stage.classList.contains('is-expanded');
+    const updateButton = () => {
+      expand.setAttribute('aria-label', isExpanded() ? 'Exit full screen' : 'Open comparison full screen');
+      expand.title = isExpanded() ? 'Exit full screen' : 'Full screen';
+    };
+    const closePreview = () => {
+      stage.classList.remove('is-expanded');
+      updateButton();
+    };
+
+    stage.addEventListener('fullscreenchange', updateButton);
+    stage.addEventListener('keydown', (event) => {
+      if (event.key === 'Escape' && stage.classList.contains('is-expanded')) closePreview();
+    });
+    expand.addEventListener('click', async () => {
+      if (document.fullscreenElement === stage) {
+        await document.exitFullscreen();
+      } else if (stage.classList.contains('is-expanded')) {
+        closePreview();
+      } else {
+        const entered = document.fullscreenEnabled && await stage.requestFullscreen().then(() => true, () => false);
+        if (!entered) stage.classList.add('is-expanded');
+        updateButton();
+      }
+    });
   }
 </script>
 
@@ -71,9 +111,51 @@ const sizes = '(min-width: 58rem) 56rem, calc(100vw - 2rem)';
 
   .stage {
     position: relative;
+  }
+
+  .layers {
+    position: relative;
     overflow: hidden;
     background: var(--color-paper-shade);
     user-select: none;
+  }
+
+  .stage:is(:fullscreen, .is-expanded) {
+    display: grid;
+    place-items: center;
+    background: #000;
+  }
+
+  .stage:is(:fullscreen, .is-expanded) .layers {
+    width: min(100vw, calc(100vh * var(--aspect)));
+  }
+
+  .stage.is-expanded {
+    position: fixed;
+    inset: 0;
+    z-index: 1000;
+  }
+
+  .compare:has(.stage.is-expanded)::before {
+    content: '';
+    display: block;
+    aspect-ratio: var(--aspect);
+  }
+
+  :global(html:has([data-compare] .stage.is-expanded)) {
+    overflow: hidden;
+  }
+
+  .expand {
+    position: absolute;
+    right: var(--space-2);
+    bottom: var(--space-2);
+    padding: 0.1em 0.45em;
+    border: 0;
+    background: rgb(0 0 0 / 0.7);
+    color: #fff;
+    font-size: 1.25rem;
+    cursor: pointer;
   }
 
   .stage :global(img) {
