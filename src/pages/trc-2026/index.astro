@@ -199,9 +199,10 @@ const rowSizes = (columns: number) => `(min-width: 70rem) ${Math.ceil(68 / colum
     <figure class="frame">
       <video id="film" controls playsinline preload="metadata" poster="/trc-2026/poster-newell.jpg"
         width="1920" height="1080" aria-label="Teapot Story, 3 minutes 1 second"></video>
-      <figcaption>My attempt at summarizing the history of the teapot.</figcaption>
+      {/* The YouTube copies are for anyone the page's own player does not stream well for. */}
+      <figcaption>My attempt at summarizing the history of the teapot. <a href="https://youtu.be/_7O5UClHoO4">Watch on YouTube</a>.</figcaption>
       <p class="prose" id="film-note" hidden>
-        This browser could not play the film here. <a href="/lab/teapot-story/">Open the standalone player</a>.
+        This browser could not play the film here. <a href="/lab/teapot-story/">Open the standalone player</a> or <a href="https://youtu.be/_7O5UClHoO4">watch it on YouTube</a>.
       </p>
     </figure>
 
@@ -295,7 +296,8 @@ const rowSizes = (columns: number) => `(min-width: 70rem) ${Math.ceil(68 / colum
       <video src="/trc-2026/maya-sabha.mp4" poster="/trc-2026/maya-sabha-black.png"
         width="1920" height="1080" controls playsinline preload="none" aria-label="Maya Sabha, 49 seconds"></video>
       <figcaption>
-        <strong>Technical Artist</strong> · M-J Nelson · <a href="https://www.artstation.com/mjnelson3d">ArtStation</a> · <a href="https://www.linkedin.com/in/m-j-nelson-75a6283a1">LinkedIn</a>
+        <strong>Technical Artist</strong> · M-J Nelson · <a href="https://www.artstation.com/mjnelson3d">ArtStation</a> · <a href="https://www.linkedin.com/in/m-j-nelson-75a6283a1">LinkedIn</a><br />
+        <a href="https://youtu.be/gvDreVRIze8">Watch on YouTube</a>.
       </figcaption>
     </figure>
 
